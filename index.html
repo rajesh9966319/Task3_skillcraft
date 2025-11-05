@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Tic Tac Toe - Fixed Modern Edition</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&display=swap');
+
+    * { box-sizing: border-box; margin:0; padding:0; }
+    html,body { height:100%; }
+
+    body {
+      background: linear-gradient(135deg,#141e30,#243b55);
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      overflow:hidden;
+      animation: bgmove 12s infinite alternate ease-in-out;
+    }
+    @keyframes bgmove {
+      0% { background: linear-gradient(135deg,#141e30,#243b55); }
+      100% { background: linear-gradient(135deg,#232526,#414345); }
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      padding: 28px;
+      background: rgba(0,0,0,0.18);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .heading {
+      font-size: 2rem;
+      color: #66fcf1;
+      text-shadow: 0 0 18px #66fcf1;
+      margin-bottom: 14px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-gap: 12px;
+      justify-content:center;
+      margin: 18px auto;
+    }
+
+    .cell {
+      width: 110px;
+      height: 110px;
+      border-radius: 14px;
+      border: 2px solid #66fcf1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 2.6rem;
+      color: #fff;
+      cursor: pointer;
+      background: rgba(255,255,255,0.02);
+      text-shadow: 0 0 12px #66fcf1;
+      transition: transform .18s, box-shadow .18s, background .18s;
+      user-select: none;
+    }
+
+    .cell:hover { transform: scale(1.06); box-shadow: 0 0 18px #66fcf1; background: rgba(102,252,241,0.06); }
+    .cell.taken { cursor: not-allowed; opacity: 0.9; transform: none; }
+    .cell.win { background: #00e676 !important; box-shadow: 0 0 22px #00e676; animation: blink .8s infinite alternate; }
+    @keyframes blink { from{opacity:1;} to{opacity:.6;} }
+
+    #info { margin-top: 8px; font-size: 1.05rem; color: #c5c6c7; padding:8px 16px; border-radius:10px; background: rgba(255,255,255,0.03); display:inline-block; }
+
+    .controls { margin-top: 16px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      cursor:pointer;
+      background: linear-gradient(135deg,#00bcd4,#2196f3);
+      color: #02121a;
+      font-weight:700;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+      transition: transform .18s, box-shadow .18s;
+    }
+    button:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(33,150,243,0.45); }
+
+    .meta {
+      margin-top: 12px;
+      display:flex;
+      justify-content:center;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .mode-badge {
+      background: rgba(255,255,255,0.03);
+      padding: 6px 12px;
+      border-radius: 999px;
+      color: #cfeff3;
+      font-weight:600;
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+
+    /* Responsive */
+    @media (max-width:520px) {
+      #board { grid-template-columns: repeat(3, 86px); grid-gap: 8px; }
+      .cell { width:86px; height:86px; font-size:2rem; border-radius:10px; }
+      .container { padding:16px; }
+    }
+
+    /* Canvas sits behind container */
+    #confetti {
+      position: fixed;
+      left:0;
+      top:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      z-index:1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+
+  <div class="container" role="application" aria-label="Tic Tac Toe game">
+    <div class="heading">Tic Tac Toe ✨</div>
+
+    <div id="board" aria-hidden="false">
+      <!-- nine cells with data-index -->
+      <div class="cell" data-index="0" aria-label="cell 0" role="button"></div>
+      <div class="cell" data-index="1" aria-label="cell 1" role="button"></div>
+      <div class="cell" data-index="2" aria-label="cell 2" role="button"></div>
+      <div class="cell" data-index="3" aria-label="cell 3" role="button"></div>
+      <div class="cell" data-index="4" aria-label="cell 4" role="button"></div>
+      <div class="cell" data-index="5" aria-label="cell 5" role="button"></div>
+      <div class="cell" data-index="6" aria-label="cell 6" role="button"></div>
+      <div class="cell" data-index="7" aria-label="cell 7" role="button"></div>
+      <div class="cell" data-index="8" aria-label="cell 8" role="button"></div>
+    </div>
+
+    <div id="info" aria-live="polite">Player X's turn</div>
+
+    <div class="controls" role="group" aria-label="game controls">
+      <button id="restart">🔄 Restart</button>
+      <button id="toggleMode">🤖 Play vs Computer</button>
+    </div>
+
+    <div class="meta">
+      <div class="mode-badge" id="modeDisplay">Mode: Player vs Player</div>
+      <div class="mode-badge" id="scoreDisplay">X: 0 &nbsp; | &nbsp; O: 0</div>
+    </div>
+  </div>
+
+  <script>
+    // ---- DOM refs ----
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const info = document.getElementById('info');
+    const restartBtn = document.getElementById('restart');
+    const toggleBtn = document.getElementById('toggleMode');
+    const modeDisplay = document.getElementById('modeDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+
+    const confettiCanvas = document.getElementById('confetti');
+    const ctx = confettiCanvas && confettiCanvas.getContext ? confettiCanvas.getContext('2d') : null;
+
+    // ---- game state ----
+    let board = Array(9).fill('');
+    let currentPlayer = 'X';
+    let gameOver = false;
+    let vsComputer = false;
+    let scores = { X: 0, O: 0 };
+
+    // confetti state
+    let confettiPieces = [];
+    let confettiAnimating = false;
+    let confettiTimeoutId = null;
+
+    // win patterns
+    const winPatterns = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    // initialize
+    function initGame() {
+      // attach events
+      cells.forEach(cell => cell.addEventListener('click', handleClick));
+      restartBtn.addEventListener('click', resetGame);
+      toggleBtn.addEventListener('click', switchMode);
+
+      // canvas sizing
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      updateStatus();
+      updateModeDisplay();
+      updateScoreDisplay();
+    }
+
+    // ensure canvas covers screen
+    function resizeCanvas() {
+      if (!confettiCanvas) return;
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    // handle player click
+    function handleClick(e) {
+      const index = Number(e.currentTarget.dataset.index);
+      if (isNaN(index)) return;
+      if (board[index] !== '' || gameOver) return;
+
+      makeMove(index);
+
+      // after player move, if playing against computer and it's O's turn, computer moves
+      if (!gameOver && vsComputer && currentPlayer === 'O') {
+        // short delay for realism
+        setTimeout(() => {
+          computerMove();
+        }, 420);
+      }
+    }
+
+    // perform a move for currentPlayer at index
+    function makeMove(index) {
+      if (board[index] !== '' || gameOver) return;
+      board[index] = currentPlayer;
+      const cell = cells[index];
+      if (cell) {
+        cell.textContent = currentPlayer;
+        cell.classList.add('taken');
+      }
+
+      const winPattern = checkWin();
+      if (winPattern) {
+        // handle win
+        gameOver = true;
+        highlightWin(winPattern);
+        info.textContent = `🎉 Player ${currentPlayer} Wins!`;
+        scores[currentPlayer] = (scores[currentPlayer] || 0) + 1;
+        updateScoreDisplay();
+        launchConfetti();
+        return;
+      }
+
+      if (board.every(v => v !== '')) {
+        gameOver = true;
+        info.textContent = `It's a Draw! 😐`;
+        return;
+      }
+
+      // switch player
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      updateStatus();
+    }
+
+    // update status text
+    function updateStatus() {
+      if (!gameOver) info.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    // check for winning pattern; return pattern array or null
+    function checkWin() {
+      for (let pattern of winPatterns) {
+        const [a,b,c] = pattern;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return pattern;
+        }
+      }
+      return null;
+    }
+
+    // highlight winning cells
+    function highlightWin(pattern) {
+      pattern.forEach(i => {
+        const c = cells[i];
+        if (c) c.classList.add('win');
+      });
+    }
+
+    // reset the board (keep scores)
+    function resetGame() {
+      board = Array(9).fill('');
+      currentPlayer = 'X';
+      gameOver = false;
+      cells.forEach(c => {
+        c.textContent = '';
+        c.classList.remove('taken','win');
+      });
+      confettiPieces = [];
+      stopConfetti();
+      updateStatus();
+    }
+
+    // switch mode (PvP <-> PvC)
+    function switchMode() {
+      vsComputer = !vsComputer;
+      toggleBtn.textContent = vsComputer ? '👥 Play vs Player' : '🤖 Play vs Computer';
+      updateModeDisplay();
+      resetGame();
+    }
+
+    function updateModeDisplay() {
+      modeDisplay.textContent = vsComputer ? 'Mode: Player vs Computer' : 'Mode: Player vs Player';
+    }
+
+    // update scoreboard text
+    function updateScoreDisplay() {
+      scoreDisplay.textContent = `X: ${scores.X}  |  O: ${scores.O}`;
+    }
+
+    // ---- Computer AI (basic but tries to win/block) ----
+    function computerMove() {
+      if (gameOver) return;
+
+      // try to win or block
+      let move = findBestMove();
+
+      // fallback: pick random available (shouldn't happen but safety)
+      if (move === undefined || move === null) {
+        const avail = board.map((v,i) => v === '' ? i : null).filter(v => v !== null);
+        if (avail.length === 0) return;
+        move = avail[Math.floor(Math.random() * avail.length)];
+      }
+
+      makeMove(move);
+    }
+
+    // AI: return index to play
+    function findBestMove() {
+      // 1) If AI can win this move -> play it
+      for (let pattern of winPatterns) {
+        const [a,b,c] = pattern;
+        const line = [board[a], board[b], board[c]];
+        if (line.filter(v => v === 'O').length === 2 && line.includes('')) {
+          return pattern[line.indexOf('')];
+        }
+      }
+
+      // 2) If player can win next -> block it
+      for (let pattern of winPatterns) {
+        const [a,b,c] = pattern;
+        const line = [board[a], board[b], board[c]];
+        if (line.filter(v => v === 'X').length === 2 && line.includes('')) {
+          return pattern[line.indexOf('')];
+        }
+      }
+
+      // 3) Try take center
+      if (board[4] === '') return 4;
+
+      // 4) Try take a corner
+      const corners = [0,2,6,8].filter(i => board[i] === '');
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+
+      // 5) Else pick any side
+      const sides = [1,3,5,7].filter(i => board[i] === '');
+      if (sides.length) return sides[Math.floor(Math.random() * sides.length)];
+
+      // 6) fallback
+      return null;
+    }
+
+    // ---- Confetti ----
+    function launchConfetti() {
+      if (!ctx) return;
+
+      // create pieces
+      confettiPieces = [];
+      const count = 120;
+      for (let i = 0; i < count; i++) {
+        confettiPieces.push({
+          x: Math.random() * confettiCanvas.width,
+          y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+          vx: (Math.random() - 0.5) * 3,
+          vy: Math.random() * 4 + 1,
+          w: Math.random() * 8 + 4,
+          h: Math.random() * 6 + 3,
+          color: `hsl(${Math.random() * 360}, 85%, 60%)`,
+          rot: Math.random() * Math.PI * 2,
+          rSpeed: (Math.random() - 0.5) * 0.2
+        });
+      }
+
+      // animate
+      if (!confettiAnimating) {
+        confettiAnimating = true;
+        animateConfetti();
+      }
+
+      // stop after 4.5s
+      clearTimeout(confettiTimeoutId);
+      confettiTimeoutId = setTimeout(() => {
+        confettiPieces = [];
+        confettiAnimating = false;
+        // clear canvas once more
+        if (ctx) ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+      }, 4500);
+    }
+
+    function stopConfetti() {
+      confettiPieces = [];
+      confettiAnimating = false;
+      clearTimeout(confettiTimeoutId);
+      if (ctx) ctx.clearRect(0,0,confettiCanvas.width, confettiCanvas.height);
+    }
+
+    function animateConfetti() {
+      if (!ctx) return;
+      if (!confettiAnimating) return;
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+      for (let p of confettiPieces) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+
+        // update
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.rSpeed;
+
+        // wrap around vertically
+        if (p.y > confettiCanvas.height + 10) {
+          p.y = -10;
+          p.x = Math.random() * confettiCanvas.width;
+        }
+      }
+
+      requestAnimationFrame(animateConfetti);
+    }
+
+    // ---- start ----
+    initGame();
+  </script>
+</body>
+</html>
